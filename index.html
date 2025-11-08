@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+</head>
+<body>
+    <!--이거 할 떄 서버 키고 하는 거 잊지마라
+    json-server --watch my_data.json --port 3001-->
+    <div>
+        <button id="btn1" onclick="getStudent()">학생 데이터 불러오기</button>
+        <br/>
+        <input type="number" placeholder="student id" id="studentId" />
+        <input type="text" placeholder="name" id="name"/>
+        <input type="number" placeholder="age" id="age" />
+        <select id="gender_a" style="width:80px; height:22px;">
+          <option>남</option>
+          <option>여</option>
+        </select>
+        <button id="btn2" onclick="addStudent()">학생 추가하기</button>
+        <br/><br/>
+        <input type="number" placeholder="student id" id="input_id" />
+        <input type="text" placeholder="name" id="input_name"/>
+        <input type="number" placeholder="age" id="input_age" />
+        <select id="gender_u" style="width:80px; height:22px;">
+          <option>남</option>
+          <option>여</option>
+        </select>
+        <button id="btn3" onclick="updateStudent()">학생 정보 수정하기</button>
+        <br/><br/>
+        <input type="number" placeholder="삭제할 학생 id" id="delete_id" />
+        <button id="btn4" onclick="deleteStudent()">삭제</button>
+        <hr/>
+        <div id="page">
+       
+           
+        </div>
+    </div>
+  <script>
+
+    
+    const getStudent = () => { 
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", "http://localhost:3001/students");
+      xhr.onload = () => {
+        if (xhr.status === 201 || xhr.status === 200) {
+          const res = JSON.parse(xhr.responseText); 
+          $("#page").html("");
+          for (let each of res) {                   
+            $("#page").append(
+              `<div><span>${each.id} : &nbsp;&nbsp;</span> ${each.name} &nbsp <span>(${each.age}, ${each.gender})</span></div>` 
+            );
+          }
+        } else {
+          console.log("GET 실패:", xhr.status, xhr.statusText);
+        }
+      };
+      xhr.send();
+    };
+
+    function addStudent(){
+      if($("#studentId").val()=="" ||  $("#name").val()==="" || $("#age").val()===""){
+        alert("input을 다 채워주세요");
+         $("#studentId").val("");
+         $("#name").val("");
+         $("#age").val("");
+        return;
+      }
+      else{
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST',"http://localhost:3001/students");
+        xhr.setRequestHeader("content-type", "application/json");
+      
+        let data ={id:$("#studentId").val(), name:$("#name").val(), age:$("#age").val(), gender:$("#gender_a").val()};
+        xhr.send(JSON.stringify(data));
+        xhr.onload = ()=>{
+            if(xhr.status === 201){
+              $("#studentId").val("");
+              $("#name").val("");
+              $("#age").val("");
+              const res = JSON.parse(xhr.response);
+              alert(JSON.stringify(res) + "가 추가되었습니다.");
+              getStudent();
+            }else{
+              console.log(xhr.status, xhr.statusText);
+            }    
+        }
+      }
+    }
+
+    function updateStudent() {
+        if($("#input_id").val()=="" ||  $("#input_name").val()==="" || $("#input_age").val()===""){
+          alert("input을 다 채워주세요");
+           $("#input_id").val("");
+           $("#input_name").val("");
+           $("#input_age").val("");
+          return;
+        }
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT","http://localhost:3001/students/" + $("#input_id").val());
+        xhr.setRequestHeader("content-type","application/json");
+        let data = { name: $("#input_name").val(), age: $("#input_age").val(), gender:$("#gender_u").val()};
+        xhr.send(JSON.stringify(data));
+        xhr.onload = () => {
+            if (xhr.status === 201 || xhr.status === 200) {
+                $("#input_id").val("");
+                $("#input_name").val("");
+                $("#input_age").val("");
+                const res = JSON.parse(xhr.response);
+                alert(JSON.stringify(res));
+                getStudent();
+            } else {
+                console.log(xhr.status, xhr.statusText);
+        }
+      }
+    }
+
+    function deleteStudent() {
+      const id = $("#delete_id").val();
+      if (!id) {
+        alert("삭제할 student id를 입력하세요.");
+        return;
+      }
+      const xhr = new XMLHttpRequest();
+      xhr.open("DELETE", "http://localhost:3001/students/" +  $("#delete_id").val());
+      xhr.onload = () => {
+        if (xhr.status === 200 || xhr.status === 204) {
+          alert(id + "번 학생 삭제 완료");
+          $("#delete_id").val("");  
+          getStudent(); 
+        } 
+      };
+      xhr.send();
+    }
+
+  </script>
+</body>
+</html>
